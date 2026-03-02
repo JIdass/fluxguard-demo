@@ -43,6 +43,8 @@ class ReviewStore:
             self._cache = {}
 
     def _flush(self) -> None:
+        # Ensure parent directory exists (critical for /tmp in Vercel)
+        self._path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self._path.with_suffix(".tmp")
         tmp.write_text(
             json.dumps(

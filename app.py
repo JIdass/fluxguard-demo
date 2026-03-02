@@ -6,6 +6,7 @@ Wires together routes, static files, and shared state (storage + artifacts dir).
 from __future__ import annotations
 
 import sys
+import os
 from pathlib import Path
 
 # Ensure project root is on sys.path so sub-packages resolve correctly
@@ -23,7 +24,12 @@ from storage.review_store import ReviewStore
 
 APP_VERSION = "fluxguard-2.0"
 BASE_DIR = _ROOT
-ARTIFACTS_DIR = BASE_DIR / "artifacts"
+# Use /tmp for artifacts on Vercel as the filesystem is read-only
+if "VERCEL" in os.environ:
+    ARTIFACTS_DIR = Path("/tmp/artifacts")
+else:
+    ARTIFACTS_DIR = BASE_DIR / "artifacts"
+
 ARTIFACTS_DIR.mkdir(exist_ok=True)
 STATIC_DIR = BASE_DIR / "static"
 
