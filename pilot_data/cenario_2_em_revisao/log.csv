@@ -1,0 +1,4 @@
+timestamp,correlation_id,sistema_origem,usuario,acao,resultado,ativo_afetado,ip_origem
+2026-02-15T14:05:00Z,INC-2026-002,edr,system,processo_suspeito_detectado,alerta,fileserver-01,10.0.1.20
+2026-02-15T14:10:00Z,INC-2026-002,firewall,system,conexao_externa,bloqueado,fileserver-01,91.243.44.10
+2026-02-15T15:30:00Z,INC-2026-002,edr,pedro.souza,isolamento_host,sucesso,fileserver-01,10.0.0.1

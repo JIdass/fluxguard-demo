@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FluxGuard — Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+      --fg: #111;
+      --fg-muted: #555;
+      --bg: #f7f7f5;
+      --surface: #fff;
+      --border: #ddd;
+      --radius: 12px;
+      --accent: #111;
+      --accent-fg: #fff;
+      --ok: #16a34a;
+      --ok-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--fg);
+      margin: 0;
+      padding: 24px;
+      min-height: 100vh;
+    }
+
+    header {
+      margin-bottom: 24px;
+    }
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+    header p {
+      color: var(--fg-muted);
+      margin: 0;
+      font-size: 0.875rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .card h2 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--fg-muted);
+      margin: 0 0 16px;
+    }
+
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--fg-muted);
+      margin-bottom: 5px;
+    }
+
+    select, input[type="file"] {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+      font-size: 0.875rem;
+      background: var(--surface);
+      color: var(--fg);
+    }
+    select:focus, input[type="file"]:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .file-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 500px) {
+      .file-grid { grid-template-columns: 1fr; }
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: var(--accent-fg);
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.secondary {
+      background: transparent;
+      color: var(--fg);
+      border-color: var(--border);
+    }
+
+    .status-msg {
+      font-size: 0.8rem;
+      color: var(--fg-muted);
+    }
+    .status-msg.error { color: var(--danger); }
+
+    /* Toast / inline alert */
+    .alert {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .alert.visible { display: block; }
+    .alert.ok     { background: var(--ok-bg); color: var(--ok); }
+    .alert.warn   { background: var(--warn-bg); color: var(--warn); }
+    .alert.danger { background: var(--danger-bg); color: var(--danger); }
+
+    /* Status badge */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid;
+    }
+    .badge.ok     { background: var(--ok-bg); color: var(--ok); border-color: #86efac; }
+    .badge.warn   { background: var(--warn-bg); color: var(--warn); border-color: #fcd34d; }
+    .badge.danger { background: var(--danger-bg); color: var(--danger); border-color: #fca5a5; }
+    .badge.neutral { background: #f3f4f6; color: #374151; border-color: #d1d5db; }
+
+    /* Findings list */
+    .finding-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .finding-item .finding-code {
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-family: monospace;
+      margin-bottom: 3px;
+    }
+    .finding-item .finding-stmt {
+      font-size: 0.85rem;
+      color: var(--fg-muted);
+    }
+    .finding-item.critical { border-left: 3px solid var(--danger); }
+    .finding-item.high     { border-left: 3px solid var(--warn); }
+
+    /* Assessment record */
+    .assessment-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    pre.json-view {
+      background: #0d0d0d;
+      color: #e8e8e8;
+      padding: 14px;
+      border-radius: 10px;
+      overflow: auto;
+      font-size: 0.78rem;
+      max-height: 280px;
+    }
+    .download-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.82rem;
+      color: var(--fg);
+      text-decoration: none;
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    .download-link:hover { background: var(--bg); }
+
+    /* Review queue */
+    .review-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .review-card header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .review-card p {
+      font-size: 0.875rem;
+      color: var(--fg-muted);
+      margin: 0 0 10px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 72px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+      font-size: 0.875rem;
+      resize: vertical;
+      margin-bottom: 8px;
+    }
+    .char-hint {
+      font-size: 0.75rem;
+      color: var(--fg-muted);
+      margin-bottom: 8px;
+    }
+    .char-hint.invalid { color: var(--danger); }
+    .review-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .empty-msg {
+      font-size: 0.875rem;
+      color: var(--fg-muted);
+      padding: 20px 0;
+      text-align: center;
+    }
+
+    .endpoint-hint {
+      font-size: 0.75rem;
+      color: #aaa;
+      margin-top: 10px;
+    }
+    code {
+      font-family: monospace;
+      background: #f0f0f0;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>FluxGuard</h1>
+  <p>Assessment determinístico de conformidade operacional — Incident Response</p>
+</header>
+
+<div class="grid">
+
+  <!-- Card 1: Perfil & Normas -->
+  <div class="card">
+    <h2>1 · Perfil &amp; Norma</h2>
+    <div class="field">
+      <label for="profile">Perfil</label>
+      <select id="profile"></select>
+    </div>
+    <div class="field">
+      <label for="norma">Norma vinculada</label>
+      <select id="norma" disabled></select>
+    </div>
+    <p id="profile-hint" style="display:none;font-size:0.8rem;color:var(--warn);margin:6px 0 0;"></p>
+    <p class="endpoint-hint"><code>GET /api/profiles</code> · <code>GET /api/normas</code></p>
+  </div>
+
+  <!-- Card 2: Evidências -->
+  <div class="card">
+    <h2>2 · Pacote de Evidências</h2>
+    <div class="file-grid">
+      <div class="field">
+        <label for="f_registro">Registro de incidentes <span style="color:#aaa">(xlsx)</span></label>
+        <input id="f_registro" type="file" accept=".xlsx" />
+      </div>
+      <div class="field">
+        <label for="f_pos">Pós-incidente <span style="color:#aaa">(xlsx)</span></label>
+        <input id="f_pos" type="file" accept=".xlsx" />
+      </div>
+      <div class="field">
+        <label for="f_runbook">Política/Runbook <span style="color:#aaa">(xlsx)</span></label>
+        <input id="f_runbook" type="file" accept=".xlsx" />
+      </div>
+      <div class="field">
+        <label for="f_log">Log estruturado <span style="color:#aaa">(csv)</span></label>
+        <input id="f_log" type="file" accept=".csv" />
+      </div>
+    </div>
+
+    <div id="process-alert" class="alert"></div>
+
+    <div class="actions">
+      <button id="btn_processar">Processar</button>
+      <span id="process-status" class="status-msg"></span>
+    </div>
+    <p class="endpoint-hint"><code>POST /api/processar</code></p>
+  </div>
+
+  <!-- Card 3: Resultado -->
+  <div class="card">
+    <h2>3 · Resultado</h2>
+    <div id="result-container">
+      <p class="empty-msg">Envie um pacote para ver o resultado.</p>
+    </div>
+  </div>
+
+  <!-- Card 4: Review Queue -->
+  <div class="card">
+    <h2>4 · Review Queue</h2>
+    <div class="actions" style="margin-bottom:14px;">
+      <button id="btn_refresh" class="secondary">↻ Atualizar fila</button>
+    </div>
+    <div id="alert-review" class="alert"></div>
+    <div id="reviews-container">
+      <p class="empty-msg">Clique em "Atualizar fila" para carregar.</p>
+    </div>
+    <p class="endpoint-hint"><code>GET /api/reviewqueue</code> · <code>POST /api/reviewqueue/resolve</code></p>
+  </div>
+
+</div>
+
+<script>
+  "use strict";
+
+  // ------------------------------------------------------------------
+  // Utilities
+  // ------------------------------------------------------------------
+
+  const $ = (id) => document.getElementById(id);
+
+  function showAlert(el, msg, type /* ok|warn|danger */) {
+    el.textContent = msg;
+    el.className = `alert visible ${type}`;
+  }
+  function hideAlert(el) {
+    el.className = "alert";
+  }
+
+  function statusBadge(status) {
+    const map = { OK: ["ok", "✓ OK"], EM_REVISAO: ["warn", "⚠ Em Revisão"], NAO_ADERENTE: ["danger", "✕ Não Aderente"] };
+    const [cls, label] = map[status] || ["neutral", status];
+    const span = document.createElement("span");
+    span.className = `badge ${cls}`;
+    span.textContent = label;
+    return span;
+  }
+
+  function severityClass(sev) {
+    return { critical: "critical", high: "high" }[sev] || "";
+  }
+
+  // ------------------------------------------------------------------
+  // Profile & Normas
+  // ------------------------------------------------------------------
+
+  const _profileStatus = {};
+
+  async function loadProfiles() {
+    try {
+      const data = await fetch("/api/profiles").then((r) => r.json());
+      const sel = $("profile");
+      sel.innerHTML = "";
+      for (const p of data.profiles || []) {
+        _profileStatus[p.id] = p.status || "active";
+        const label = p.status === "coming_soon" ? p.name + " — em breve" : p.name;
+        const opt = new Option(label, p.id);
+        if (p.status === "coming_soon") opt.style.color = "#aaa";
+        sel.appendChild(opt);
+      }
+      sel.addEventListener("change", () => { loadNormas(); _updateProcessarBtn(); });
+      await loadNormas();
+      _updateProcessarBtn();
+    } catch (e) {
+      console.error("loadProfiles:", e);
+    }
+  }
+
+  function _updateProcessarBtn() {
+    const pid = $("profile").value;
+    const btn = $("btn_processar");
+    const hint = $("profile-hint");
+    if (_profileStatus[pid] === "coming_soon") {
+      btn.disabled = true;
+      if (hint) { hint.textContent = "Este perfil ainda nao esta disponivel nesta versao."; hint.style.display = "block"; }
+    } else {
+      btn.disabled = false;
+      if (hint) hint.style.display = "none";
+    }
+  }
+
+  async function loadNormas() {
+    const profileId = $("profile").value;
+    try {
+      const data = await fetch("/api/normas?profile_id=" + encodeURIComponent(profileId)).then((r) => r.json());
+      const sel = $("norma");
+      sel.innerHTML = "";
+      for (const n of data.normas || []) {
+        sel.appendChild(new Option(n.name, n.id));
+      }
+      sel.disabled = false;
+    } catch (e) {
+      console.error("loadNormas:", e);
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Processar
+  // ------------------------------------------------------------------
+
+  async function processar() {
+    const btn = $("btn_processar");
+    const statusEl = $("process-status");
+    const alertEl = $("process-alert");
+
+    // Client-side validation
+    const fields = [
+      [$("f_registro"), "Registro de incidentes"],
+      [$("f_pos"), "Pós-incidente"],
+      [$("f_runbook"), "Política/Runbook"],
+      [$("f_log"), "Log estruturado"],
+    ];
+    for (const [el, label] of fields) {
+      if (!el.files[0]) {
+        showAlert(alertEl, `Selecione o arquivo: ${label}`, "warn");
+        return;
+      }
+    }
+
+    hideAlert(alertEl);
+    btn.disabled = true;
+    statusEl.textContent = "Processando…";
+    statusEl.className = "status-msg";
+
+    try {
+      const fd = new FormData();
+      fd.append("profile_id", $("profile").value);
+      fd.append("registro_incidentes", fields[0][0].files[0]);
+      fd.append("pos_incidente", fields[1][0].files[0]);
+      fd.append("politica_runbook", fields[2][0].files[0]);
+      fd.append("log", fields[3][0].files[0]);
+
+      const res = await fetch("/api/processar", { method: "POST", body: fd });
+      const data = await res.json();
+
+      if (!res.ok) {
+        const detail = data.detail || data.error || res.statusText;
+        showAlert(alertEl, `Erro ${res.status}: ${detail}`, "danger");
+        statusEl.textContent = "";
+        return;
+      }
+
+      renderResult(data);
+      statusEl.textContent = "Concluído";
+
+      // Auto-refresh review queue if new items were added
+      if (data.reviewqueue_open_count > 0) {
+        await refreshReviews();
+      }
+    } catch (e) {
+      showAlert(alertEl, `Erro de rede: ${e.message}`, "danger");
+      statusEl.textContent = "";
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Render Result
+  // ------------------------------------------------------------------
+
+  function renderResult(payload) {
+    const container = $("result-container");
+    container.innerHTML = "";
+
+    const assessment = payload.assessment || {};
+    const status = assessment.results?.status_overall || "—";
+    const incident = assessment.incident?.incident_id || "—";
+
+    // Meta row
+    const meta = document.createElement("div");
+    meta.className = "assessment-meta";
+    meta.appendChild(Object.assign(document.createElement("span"), { textContent: `Incidente: ${incident}` }));
+    meta.appendChild(statusBadge(status));
+
+    const badge = document.createElement("span");
+    badge.className = "badge neutral";
+    badge.textContent = assessment.method_version || "—";
+    meta.appendChild(badge);
+
+    const link = document.createElement("a");
+    link.href = payload.artifact_zip;
+    link.target = "_blank";
+    link.className = "download-link";
+    link.textContent = "⬇ Artefatos (zip)";
+    meta.appendChild(link);
+    container.appendChild(meta);
+
+    // Findings
+    const findingsTitle = document.createElement("h3");
+    findingsTitle.style.cssText = "font-size:.85rem;font-weight:600;margin:0 0 8px;color:var(--fg-muted);text-transform:uppercase;letter-spacing:.04em;";
+    findingsTitle.textContent = payload.findings?.length ? "Achados" : "Sem achados";
+    container.appendChild(findingsTitle);
+
+    for (const f of payload.findings || []) {
+      const item = document.createElement("div");
+      item.className = `finding-item ${severityClass(f.severity)}`;
+
+      const codeEl = document.createElement("div");
+      codeEl.className = "finding-code";
+      codeEl.textContent = `[${(f.severity || "").toUpperCase()}] ${f.code}`;
+
+      const stmtEl = document.createElement("div");
+      stmtEl.className = "finding-stmt";
+      stmtEl.textContent = f.statement;
+
+      item.appendChild(codeEl);
+      item.appendChild(stmtEl);
+      container.appendChild(item);
+    }
+
+    // JSON view (collapsible)
+    const jsonTitle = document.createElement("details");
+    jsonTitle.style.cssText = "margin-top:14px;";
+    const summary = document.createElement("summary");
+    summary.style.cssText = "font-size:.8rem;cursor:pointer;color:var(--fg-muted);";
+    summary.textContent = "Assessment Record (JSON)";
+    const pre = document.createElement("pre");
+    pre.className = "json-view";
+    pre.textContent = JSON.stringify(assessment, null, 2);
+    jsonTitle.appendChild(summary);
+    jsonTitle.appendChild(pre);
+    container.appendChild(jsonTitle);
+  }
+
+  // ------------------------------------------------------------------
+  // Review Queue
+  // ------------------------------------------------------------------
+
+  async function refreshReviews() {
+    const container = $("reviews-container");
+    const alertEl = $("alert-review");
+    hideAlert(alertEl);
+
+    try {
+      const data = await fetch("/api/reviewqueue?status=open").then((r) => r.json());
+      container.innerHTML = "";
+      const items = data.items || [];
+
+      if (!items.length) {
+        container.innerHTML = '<p class="empty-msg">Nenhum item em aberto.</p>';
+        return;
+      }
+
+      for (const item of items) {
+        container.appendChild(buildReviewCard(item));
+      }
+    } catch (e) {
+      showAlert(alertEl, `Erro ao carregar fila: ${e.message}`, "danger");
+    }
+  }
+
+  function buildReviewCard(item) {
+    const card = document.createElement("div");
+    card.className = "review-card";
+    card.id = `rc-${item.review_id}`;
+
+    const hdr = document.createElement("header");
+    const idBadge = document.createElement("span");
+    idBadge.className = "badge warn";
+    idBadge.textContent = item.review_id;
+
+    const codeBadge = document.createElement("span");
+    codeBadge.className = "badge neutral";
+    codeBadge.textContent = item.finding_code;
+
+    const catBadge = document.createElement("span");
+    catBadge.className = "badge neutral";
+    catBadge.textContent = item.category;
+
+    hdr.appendChild(idBadge);
+    hdr.appendChild(codeBadge);
+    hdr.appendChild(catBadge);
+    card.appendChild(hdr);
+
+    const stmt = document.createElement("p");
+    stmt.textContent = item.statement;
+    card.appendChild(stmt);
+
+    const textareaId = `jus-${item.review_id}`;
+    const hintId = `hint-${item.review_id}`;
+
+    const ta = document.createElement("textarea");
+    ta.id = textareaId;
+    ta.placeholder = "Justificativa (mín. 20 caracteres)…";
+    card.appendChild(ta);
+
+    const hint = document.createElement("div");
+    hint.id = hintId;
+    hint.className = "char-hint";
+    hint.textContent = "0 / 20 caracteres mínimos";
+    card.appendChild(hint);
+
+    ta.addEventListener("input", () => {
+      const n = ta.value.trim().length;
+      hint.textContent = `${n} / 20 caracteres mínimos`;
+      hint.className = `char-hint ${n < 20 ? "invalid" : ""}`;
+    });
+
+    const actRow = document.createElement("div");
+    actRow.className = "review-actions";
+
+    const btnConforme = document.createElement("button");
+    btnConforme.textContent = "✓ Conforme";
+    btnConforme.addEventListener("click", () => resolveItem(item.review_id, "conforme", ta));
+
+    const btnEscalar = document.createElement("button");
+    btnEscalar.textContent = "↑ Escalar";
+    btnEscalar.className = "secondary";
+    btnEscalar.addEventListener("click", () => resolveItem(item.review_id, "escalar", ta));
+
+    actRow.appendChild(btnConforme);
+    actRow.appendChild(btnEscalar);
+    card.appendChild(actRow);
+
+    return card;
+  }
+
+  async function resolveItem(reviewId, decision, taEl) {
+    const alertEl = $("alert-review");
+    const justification = taEl.value.trim();
+
+    if (justification.length < 20) {
+      showAlert(alertEl, "Justificativa deve ter pelo menos 20 caracteres.", "warn");
+      taEl.focus();
+      return;
+    }
+
+    hideAlert(alertEl);
+
+    try {
+      const res = await fetch("/api/reviewqueue/resolve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ review_id: reviewId, decision, justification }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        const detail = data.detail || data.error || res.statusText;
+        showAlert(alertEl, `Erro ${res.status}: ${detail}`, "danger");
+        return;
+      }
+
+      // Remove resolved card from DOM
+      const card = document.getElementById(`rc-${reviewId}`);
+      if (card) card.remove();
+
+      // If queue now empty
+      const remaining = $("reviews-container").querySelectorAll(".review-card");
+      if (!remaining.length) {
+        $("reviews-container").innerHTML = '<p class="empty-msg">Nenhum item em aberto.</p>';
+      }
+
+      showAlert(alertEl, `Item ${reviewId} resolvido como "${decision}".`, "ok");
+    } catch (e) {
+      showAlert(alertEl, `Erro de rede: ${e.message}`, "danger");
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Bootstrap
+  // ------------------------------------------------------------------
+
+  $("btn_processar").addEventListener("click", processar);
+  $("btn_refresh").addEventListener("click", refreshReviews);
+
+  loadProfiles();
+</script>
+</body>
+</html>
