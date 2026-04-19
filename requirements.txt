@@ -4,3 +4,4 @@ pydantic
 openpyxl
 python-multipart
 pytest
+requests
